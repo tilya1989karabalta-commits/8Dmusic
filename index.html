@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TILATA 8D MUSIC STUDIO PRO</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080817;color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+header{
+ padding:25px 10px;
+ background:linear-gradient(135deg,#171044,#391477,#10102d);
+}
+h1{color:#c6a5ff;font-size:25px}
+.subtitle{color:#aaa}
+.container{
+ max-width:500px;margin:20px auto;padding:18px;
+}
+.panel{
+ background:#15152b;
+ border:1px solid #39305e;
+ border-radius:20px;
+ padding:20px;margin-bottom:18px;
+ box-shadow:0 0 20px #6b35a522;
+}
+.disc{
+ width:190px;height:190px;border-radius:50%;
+ margin:15px auto;
+ background:repeating-radial-gradient(
+ circle,#17172c 0 5px,#30205c 6px 9px
+ );
+ border:5px solid #9a6cff;
+ display:flex;align-items:center;
+ justify-content:center;
+ box-shadow:0 0 30px #9a55ff88;
+}
+.disc span{font-size:45px}
+.playing{animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+button{
+ border:0;border-radius:12px;
+ padding:14px;color:white;
+ background:#7138c9;font-size:15px;
+ font-weight:bold;cursor:pointer;
+}
+button:active{transform:scale(.96)}
+.controls{
+ display:flex;justify-content:center;
+ gap:12px;flex-wrap:wrap;margin:15px 0;
+}
+.mainbtn{background:#a14dff;padding:16px 30px}
+input[type=range]{width:100%;accent-color:#b16cff}
+input[type=file]{
+ width:100%;padding:12px;
+ background:#25213c;border-radius:10px;
+ color:white;
+}
+label{display:block;text-align:left;margin:18px 0 7px;color:#c9b3ff}
+.status{color:#9e80ff;margin:12px}
+#track{color:#ddd;overflow-wrap:anywhere}
+.footer{color:#777;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎧 TILATA 8D MUSIC</h1>
+<div class="subtitle">PROFESSIONAL HEADPHONE STUDIO</div>
+</header>
+
+<div class="container">
+
+<div class="panel">
+<h3>🎵 МУЗЫКАНЫ ЖҮКТӨ</h3>
+<input type="file" id="file" accept="audio/*">
+<p id="track">Ыр тандала элек</p>
+
+<div class="disc" id="disc">
+<span>🎧</span>
+</div>
+
+<div class="status" id="status">
+READY TO PLAY
+</div>
+
+<div class="controls">
+<button class="mainbtn" id="play">▶ PLAY</button>
+<button id="stop">■ STOP</button>
+</div>
+
+<label>Ырдын убактысы</label>
+<input type="range" id="seek" min="0" max="100" value="0">
+<div id="time">00:00 / 00:00</div>
+</div>
+
+<div class="panel">
+<h3>🌌 8D AUDIO EFFECT</h3>
+
+<button id="effect">🔄 8D EFFECT: OFF</button>
+
+<label>8D эффекттин күчү</label>
+<input type="range" id="strength" min="0" max="100" value="100">
+<div id="strengthValue">100%</div>
+
+<label>Айлануу ылдамдыгы</label>
+<input type="range" id="speed" min="1" max="20" value="5">
+<div id="speedValue">5</div>
+
+<label>🔊 Үндүн деңгээли</label>
+<input type="range" id="volume" min="0" max="100" value="85">
+<div id="volumeValue">85%</div>
+
+</div>
+
+<div class="panel">
+<h3>🎧 STEREO SOUND</h3>
+<p>Наушник менен укканда 8D эффект жакшыраак сезилет.</p>
+<p style="color:#a98bff">LEFT ◀ ◉ ▶ RIGHT</p>
+</div>
+
+</div>
+
+<div class="footer">
+TILATA 8D MUSIC STUDIO PRO © 2026
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const audio=document.getElementById("audio");
+const file=document.getElementById("file");
+const play=document.getElementById("play");
+const stop=document.getElementById("stop");
+const effect=document.getElementById("effect");
+const disc=document.getElementById("disc");
+
+let ctx=null;
+let source=null;
+let panner=null;
+let gain=null;
+let active=false;
+let angle=0;
+let animation=null;
+
+function setup(){
+ if(ctx)return;
+
+ ctx=new (window.AudioContext||window.webkitAudioContext)();
+
+ source=ctx.createMediaElementSource(audio);
+ panner=ctx.createStereoPanner();
+ gain=ctx.createGain();
+
+ source.connect(panner);
+ panner.connect(gain);
+ gain.connect(ctx.destination);
+
+ gain.gain.value=0.85;
+}
+
+file.addEventListener("change",()=>{
+ const f=file.files[0];
+ if(!f)return;
+
+ audio.src=URL.createObjectURL(f);
+ document.getElementById("track").textContent=f.name;
+ document.getElementById("status").textContent="MUSIC LOADED";
+ audio.load();
+});
+
+play.onclick=async()=>{
+ if(!audio.src){
+ alert("Алгач ырды жүктө!");
+ return;
+ }
+
+ setup();
+ if(ctx.state==="suspended")await ctx.resume();
+
+ if(audio.paused){
+ await audio.play();
+ play.textContent="⏸ PAUSE";
+ disc.classList.add("playing");
+ document.getElementById("status").textContent="NOW PLAYING";
+ }else{
+ audio.pause();
+ play.textContent="▶ PLAY";
+ disc.classList.remove("playing");
+ }
+};
+
+stop.onclick=()=>{
+ audio.pause();
+ audio.currentTime=0;
+ play.textContent="▶ PLAY";
+ disc.classList.remove("playing");
+};
+
+effect.onclick=()=>{
+ setup();
+ active=!active;
+
+ effect.textContent=active?
+ "🔄 8D EFFECT: ON":
+ "🔄 8D EFFECT: OFF";
+
+ effect.style.background=active?"#16a878":"#7138c9";
+
+ if(active){
+ startRotation();
+ }else{
+ cancelAnimationFrame(animation);
+ panner.pan.setTargetAtTime(0,ctx.currentTime,0.1);
+ }
+};
+
+function startRotation(){
+ if(!active)return;
+
+ const speed=Number(document.getElementById("speed").value);
+ const strength=Number(document.getElementById("strength").value)/100;
+
+ angle+=0.016*speed;
+
+ const pan=Math.sin(angle)*strength;
+
+ if(ctx && panner){
+ panner.pan.setTargetAtTime(
+ pan,ctx.currentTime,0.04
+ );
+ }
+
+ animation=requestAnimationFrame(startRotation);
+}
+
+document.getElementById("strength").oninput=e=>{
+ document.getElementById("strengthValue").textContent=e.target.value+"%";
+};
+
+document.getElementById("speed").oninput=e=>{
+ document.getElementById("speedValue").textContent=e.target.value;
+};
+
+document.getElementById("volume").oninput=e=>{
+ const v=Number(e.target.value)/100;
+ document.getElementById("volumeValue").textContent=e.target.value+"%";
+ if(gain && ctx){
+ gain.gain.setTargetAtTime(v,ctx.currentTime,0.05);
+ }else{
+ audio.volume=v;
+ }
+};
+
+audio.ontimeupdate=()=>{
+ const current=audio.currentTime;
+ const duration=audio.duration||0;
+
+ document.getElementById("seek").value=
+ duration?(current/duration)*100:0;
+
+ const fmt=t=>{
+ const m=Math.floor(t/60);
+ const s=Math.floor(t%60);
+ return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+ };
+
+ document.getElementById("time").textContent=
+ fmt(current)+" / "+fmt(duration);
+};
+
+document.getElementById("seek").oninput=e=>{
+ if(audio.duration){
+ audio.currentTime=(e.target.value/100)*audio.duration;
+ }
+};
+
+audio.onended=()=>{
+ play.textContent="▶ PLAY";
+ disc.classList.remove("playing");
+};
+</script>
+</body>
+</html>
